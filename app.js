@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var DATA_URL = "data/products.json?v=4";
+  var DATA_URL = "data/products.json?v=5";
   var CART_KEY = "bem_cart_v1";
   var SVG_NS = "http://www.w3.org/2000/svg";
   var warnedPlaceholder = false;
@@ -508,6 +508,19 @@
     });
     var form = header.querySelector(".mobile-search");
     if (form) form.addEventListener("submit", close);
+    /* On the homepage the logo scrolls smoothly back to the top instead of
+       reloading the same page. From any other page it navigates home. */
+    var wordmark = header.querySelector(".wordmark");
+    if (
+      wordmark &&
+      document.body.getAttribute("data-page") === "home"
+    ) {
+      wordmark.addEventListener("click", function (e) {
+        e.preventDefault();
+        close();
+        window.scrollTo(0, 0);
+      });
+    }
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         close();
