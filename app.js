@@ -585,6 +585,14 @@
     }
   }
 
+  /* ---------- categories page ---------- */
+
+  function initCategories(data) {
+    document.title = "Shop by category | BABA ELMAGAL";
+    setActiveNav("shop");
+    renderCategories(data);
+  }
+
   /* ---------- category page ---------- */
 
   function initCategory(data) {
@@ -1093,6 +1101,7 @@
       setFooterLinks(data);
       buildShopMenu(data);
       if (page === "home") initHome(data);
+      else if (page === "categories") initCategories(data);
       else if (page === "category") initCategory(data);
       else if (page === "product") initProduct(data);
       else if (page === "cart") initCart(data);
