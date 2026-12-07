@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var DATA_URL = "data/products.json?v=5";
+  var DATA_URL = "data/products.json?v=7";
   var CART_KEY = "bem_cart_v1";
   var SVG_NS = "http://www.w3.org/2000/svg";
   var warnedPlaceholder = false;
@@ -547,7 +547,7 @@
     var section = document.getElementById("best-sellers");
     var grid = document.getElementById("product-grid");
     if (!section || !grid) return;
-    var featured = featuredProducts(data);
+    var featured = featuredProducts(data).slice(0, 6);
     if (featured.length === 0) {
       section.hidden = true;
     } else {
@@ -561,7 +561,7 @@
     var newSection = document.getElementById("new-arrivals");
     var newGrid = document.getElementById("new-grid");
     if (!newSection || !newGrid) return;
-    var fresh = newProducts(data);
+    var fresh = newProducts(data).slice(0, 6);
     if (fresh.length === 0) {
       newSection.hidden = true;
       return;
