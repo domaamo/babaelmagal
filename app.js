@@ -1125,6 +1125,33 @@
 
   var page = document.body.getAttribute("data-page") || "";
 
+  /* A refresh always returns to the homepage, from the top: any other page
+     redirects home, and the homepage itself scrolls back to the top after
+     the browser's own scroll restoration. Normal navigation and the back
+     button are untouched. */
+  var navType = null;
+  try {
+    var navEntries = performance.getEntriesByType("navigation");
+    if (navEntries && navEntries[0]) navType = navEntries[0].type;
+  } catch (e) {
+    navType = null;
+  }
+  if (navType === "reload") {
+    if (page !== "home") {
+      location.replace("index.html");
+      return;
+    }
+    /* Stop the browser restoring the old scroll position, and jump back to
+       the top once everything has loaded. scrollRestoration goes back to
+       auto afterwards so the back button still restores its position. */
+    try { history.scrollRestoration = "manual"; } catch (e) {}
+    window.scrollTo(0, 0);
+    window.addEventListener("load", function () {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      try { history.scrollRestoration = "auto"; } catch (e) {}
+    });
+  }
+
   loadData()
     .then(function (data) {
       setFooterLinks(data);
