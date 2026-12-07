@@ -377,12 +377,16 @@
     return card;
   }
 
-  function renderCategories(data) {
+  /* With a limit, only the first N categories render (homepage: 4, the
+     rest live behind "View all"). Without one, every category renders. */
+  function renderCategories(data, limit) {
     var grid = document.getElementById("category-grid");
     if (!grid) return;
     grid.textContent = "";
     var products = activeProducts(data);
-    (data.categories || []).forEach(function (category) {
+    var list = data.categories || [];
+    if (limit) list = list.slice(0, limit);
+    list.forEach(function (category) {
       var count = products.filter(function (p) {
         return p.category === category.id;
       }).length;
@@ -543,7 +547,7 @@
 
   function initHome(data) {
     setActiveNav("home");
-    renderCategories(data);
+    renderCategories(data, 4);
     var section = document.getElementById("best-sellers");
     var grid = document.getElementById("product-grid");
     if (!section || !grid) return;
