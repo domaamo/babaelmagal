@@ -427,6 +427,16 @@
     if (ig && brand.instagram) ig.href = brand.instagram;
     var fb = document.getElementById("footer-facebook");
     if (fb && brand.facebook) fb.href = brand.facebook;
+    /* Footer Shop column: New In + the first 4 categories + View all, so the
+       footer stays short no matter how many categories are added later. */
+    var viewAll = document.getElementById("footer-view-all");
+    if (viewAll && viewAll.parentNode) {
+      (data.categories || []).slice(0, 4).forEach(function (category) {
+        var link = el("a", null, category.name);
+        link.href = "category.html?c=" + encodeURIComponent(category.id);
+        viewAll.parentNode.insertBefore(link, viewAll);
+      });
+    }
   }
 
   /* ---------- header: mobile menu + active nav ---------- */
