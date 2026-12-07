@@ -578,8 +578,9 @@
     /* The page may have been opened on an anchor (New In from another
        page, or a pasted link). The New arrivals section starts hidden, so
        the browser's own anchor scroll cannot find it on load — scroll to
-       it now that everything is rendered and unhidden. */
-    if (location.hash) {
+       it now that everything is rendered and unhidden. Skipped on a
+       reload, where the page always starts at the top. */
+    if (navType !== "reload" && location.hash) {
       try {
         var target = document.querySelector(location.hash);
         if (target) target.scrollIntoView();
@@ -1129,10 +1130,9 @@
 
   var page = document.body.getAttribute("data-page") || "";
 
-  /* A refresh always returns to the homepage, from the top: any other page
-     redirects home, and the homepage itself scrolls back to the top after
-     the browser's own scroll restoration. Normal navigation and the back
-     button are untouched. */
+  /* A refresh keeps you on the same page and just goes back to the top:
+     on the homepage and on every other page alike. Normal navigation and
+     the back button are untouched. */
   var navType = null;
   try {
     var navEntries = performance.getEntriesByType("navigation");
@@ -1141,18 +1141,19 @@
     navType = null;
   }
   if (navType === "reload") {
-    if (page !== "home") {
-      location.replace("index.html");
-      return;
-    }
     /* Stop the browser restoring the old scroll position, and jump back to
-       the top once everything has loaded. scrollRestoration goes back to
-       auto afterwards so the back button still restores its position. */
+       the top. Restoration happens around the load event, so the top jump
+       repeats on load and once more after it; only then does
+       scrollRestoration go back to auto, so the back button still restores
+       its position on later navigations. */
     try { history.scrollRestoration = "manual"; } catch (e) {}
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
     window.addEventListener("load", function () {
       window.scrollTo({ top: 0, behavior: "instant" });
-      try { history.scrollRestoration = "auto"; } catch (e) {}
+      setTimeout(function () {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        try { history.scrollRestoration = "auto"; } catch (e) {}
+      }, 500);
     });
   }
 
