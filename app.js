@@ -511,103 +511,13 @@
     if (h1) h1.textContent = title;
 
     var base = c ? byCategory(data, c) : activeProducts(data);
+    /* No colour/size filters: colours and sizes are shown on the product
+       page only. The bar below the heading is sort-only. */
     var state = {
-      colours: new Set(),
-      sizes: new Set(),
       sort: ["newest", "price-asc", "price-desc"].indexOf(sortParam) !== -1
         ? sortParam
         : "newest",
     };
-    /* Restore filter state from the URL when it is there. */
-    (params.get("colours") || "")
-      .split(",")
-      .filter(Boolean)
-      .forEach(function (v) {
-        state.colours.add(v);
-      });
-    (params.get("sizes") || "")
-      .split(",")
-      .filter(Boolean)
-      .forEach(function (v) {
-        state.sizes.add(v);
-      });
-
-    /* Chips are built from the colours/sizes present in the result set. */
-    var colourNames = [];
-    var sizeNames = [];
-    base.forEach(function (p) {
-      (p.colours || []).forEach(function (col) {
-        if (colourNames.indexOf(col.name) === -1) colourNames.push(col.name);
-      });
-      (p.sizes || []).forEach(function (s) {
-        if (sizeNames.indexOf(s) === -1) sizeNames.push(s);
-      });
-    });
-
-    var colourRow = document.getElementById("colour-chips");
-    var sizeRow = document.getElementById("size-chips");
-    var colourGroup = colourRow ? colourRow.closest(".filter-group") : null;
-    var sizeGroup = sizeRow ? sizeRow.closest(".filter-group") : null;
-    if (colourNames.length === 0 && colourGroup) colourGroup.hidden = true;
-    if (sizeNames.length === 0 && sizeGroup) sizeGroup.hidden = true;
-
-    function colourHex(name) {
-      var found = null;
-      base.forEach(function (p) {
-        (p.colours || []).forEach(function (col) {
-          if (col.name === name) found = col.hex;
-        });
-      });
-      return found || "#CCCCCC";
-    }
-
-    function makeChip(label, isColour, on) {
-      var chip = el("button", "chip" + (isColour ? " chip--colour" : ""), null);
-      chip.type = "button";
-      chip.setAttribute("aria-pressed", "false");
-      if (isColour) {
-        var sw = el("span", "chip-swatch");
-        sw.style.backgroundColor = colourHex(label);
-        chip.appendChild(sw);
-        chip.appendChild(document.createTextNode(label));
-      } else {
-        chip.textContent = label;
-      }
-      chip.addEventListener("click", function () {
-        if (on) {
-          state.colours.has(label)
-            ? state.colours.delete(label)
-            : state.colours.add(label);
-        } else {
-          state.sizes.has(label)
-            ? state.sizes.delete(label)
-            : state.sizes.add(label);
-        }
-        chip.setAttribute(
-          "aria-pressed",
-          (on ? state.colours.has(label) : state.sizes.has(label))
-            ? "true"
-            : "false"
-        );
-        render();
-      });
-      return chip;
-    }
-
-    if (colourRow) {
-      colourNames.forEach(function (name) {
-        var chip = makeChip(name, true, true);
-        if (state.colours.has(name)) chip.setAttribute("aria-pressed", "true");
-        colourRow.appendChild(chip);
-      });
-    }
-    if (sizeRow) {
-      sizeNames.forEach(function (name) {
-        var chip = makeChip(name, false, false);
-        if (state.sizes.has(name)) chip.setAttribute("aria-pressed", "true");
-        sizeRow.appendChild(chip);
-      });
-    }
 
     var sortSelect = document.getElementById("sort-select");
     if (sortSelect) {
@@ -618,42 +528,14 @@
       });
     }
 
-    var clearBtn = document.getElementById("clear-filters");
-    if (clearBtn) {
-      clearBtn.addEventListener("click", function () {
-        state.colours.clear();
-        state.sizes.clear();
-        state.sort = "newest";
-        if (sortSelect) sortSelect.value = "newest";
-        document.querySelectorAll(".chip").forEach(function (chip) {
-          chip.setAttribute("aria-pressed", "false");
-        });
-        render();
-      });
-    }
-
     function render() {
-      var list = base.filter(function (p) {
-        if (state.colours.size > 0) {
-          var hasColour = (p.colours || []).some(function (col) {
-            return state.colours.has(col.name);
-          });
-          if (!hasColour) return false;
-        }
-        if (state.sizes.size > 0) {
-          var hasSize = (p.sizes || []).some(function (s) {
-            return state.sizes.has(s);
-          });
-          if (!hasSize) return false;
-        }
-        return true;
-      });
+      var list = base.slice();
       if (state.sort === "price-asc") {
-        list = list.slice().sort(function (a, b) {
+        list.sort(function (a, b) {
           return a.price - b.price;
         });
       } else if (state.sort === "price-desc") {
-        list = list.slice().sort(function (a, b) {
+        list.sort(function (a, b) {
           return b.price - a.price;
         });
       }
@@ -668,12 +550,6 @@
       var countEl = document.getElementById("category-count");
       if (countEl) countEl.textContent = countLabel(list.length);
       if (emptyEl) emptyEl.hidden = list.length !== 0;
-      if (clearBtn) {
-        clearBtn.hidden =
-          state.colours.size === 0 &&
-          state.sizes.size === 0 &&
-          state.sort === "newest";
-      }
       /* Mirror the state in the URL without reloading. Rendering never
          depends on the URL; the state above is the source of truth. */
       var url = new URL(location.href);
@@ -681,12 +557,6 @@
       else url.searchParams.delete("c");
       if (state.sort !== "newest") url.searchParams.set("sort", state.sort);
       else url.searchParams.delete("sort");
-      if (state.colours.size > 0)
-        url.searchParams.set("colours", Array.from(state.colours).join(","));
-      else url.searchParams.delete("colours");
-      if (state.sizes.size > 0)
-        url.searchParams.set("sizes", Array.from(state.sizes).join(","));
-      else url.searchParams.delete("sizes");
       history.replaceState(null, "", url);
     }
 
