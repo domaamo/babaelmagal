@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var DATA_URL = "data/products.json";
+  var DATA_URL = "data/products.json?v=4";
   var CART_KEY = "bem_cart_v1";
   var SVG_NS = "http://www.w3.org/2000/svg";
   var warnedPlaceholder = false;
