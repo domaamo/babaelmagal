@@ -121,6 +121,13 @@
     });
   }
 
+  /* Products carrying the "New" badge, in data-file order. */
+  function newProducts(data) {
+    return activeProducts(data).filter(function (p) {
+      return p.badge === "New";
+    });
+  }
+
   function findProduct(data, slug) {
     var list = activeProducts(data);
     for (var i = 0; i < list.length; i++) {
@@ -431,6 +438,57 @@
         key !== null && a.getAttribute("data-nav") === key
       );
     });
+    /* The Shop button has no data-nav of its own: it reads as active when
+       the open page is a category or a product (any key other than the
+       top-level links). */
+    var shopBtn = document.querySelector(".nav-drop-btn");
+    if (shopBtn) {
+      shopBtn.classList.toggle(
+        "is-active",
+        key !== null && key !== "home" && key !== "newest"
+      );
+    }
+  }
+
+  /* Shop dropdown: categories come from the data file, so adding a category
+     in data/products.json adds it to the menu without touching the HTML. */
+  function buildShopMenu(data) {
+    var menu = document.getElementById("shop-menu");
+    var btn = document.querySelector(".nav-drop-btn");
+    var wrap = btn ? btn.closest(".nav-dropdown") : null;
+    if (!menu || !btn || !wrap) return;
+    menu.textContent = "";
+    (data.categories || []).forEach(function (category) {
+      var link = el("a", "dropdown-link", category.name);
+      link.href = "category.html?c=" + encodeURIComponent(category.id);
+      link.setAttribute("role", "menuitem");
+      link.addEventListener("click", function () {
+        closeMobileMenu();
+        closeDropdown();
+      });
+      menu.appendChild(link);
+    });
+    function closeDropdown() {
+      wrap.classList.remove("open");
+      btn.setAttribute("aria-expanded", "false");
+    }
+    function closeMobileMenu() {
+      var header = document.querySelector(".site-header");
+      var menuBtn = document.querySelector(".menu-btn");
+      if (header) header.classList.remove("nav-open");
+      if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
+    }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = wrap.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", function (e) {
+      if (!wrap.contains(e.target)) closeDropdown();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeDropdown();
+    });
   }
 
   function initMenu() {
@@ -445,7 +503,7 @@
       var open = header.classList.toggle("nav-open");
       button.setAttribute("aria-expanded", open ? "true" : "false");
     });
-    header.querySelectorAll(".nav-link").forEach(function (link) {
+    header.querySelectorAll(".nav-link:not(.nav-drop-btn)").forEach(function (link) {
       link.addEventListener("click", close);
     });
     var form = header.querySelector(".mobile-search");
@@ -461,7 +519,7 @@
   /* ---------- homepage ---------- */
 
   function initHome(data) {
-    setActiveNav("newest");
+    setActiveNav("home");
     renderCategories(data);
     var section = document.getElementById("best-sellers");
     var grid = document.getElementById("product-grid");
@@ -469,12 +527,39 @@
     var featured = featuredProducts(data);
     if (featured.length === 0) {
       section.hidden = true;
+    } else {
+      grid.textContent = "";
+      featured.forEach(function (p) {
+        grid.appendChild(renderCard(p, data));
+      });
+    }
+    /* New arrivals: products carrying the "New" badge. The section stays
+       hidden when nothing is new, just like Best sellers. */
+    var newSection = document.getElementById("new-arrivals");
+    var newGrid = document.getElementById("new-grid");
+    if (!newSection || !newGrid) return;
+    var fresh = newProducts(data);
+    if (fresh.length === 0) {
+      newSection.hidden = true;
       return;
     }
-    grid.textContent = "";
-    featured.forEach(function (p) {
-      grid.appendChild(renderCard(p, data));
+    newSection.hidden = false;
+    newGrid.textContent = "";
+    fresh.forEach(function (p) {
+      newGrid.appendChild(renderCard(p, data));
     });
+    /* The page may have been opened on an anchor (New In from another
+       page, or a pasted link). The New arrivals section starts hidden, so
+       the browser's own anchor scroll cannot find it on load — scroll to
+       it now that everything is rendered and unhidden. */
+    if (location.hash) {
+      try {
+        var target = document.querySelector(location.hash);
+        if (target) target.scrollIntoView();
+      } catch (e) {
+        /* An unusable hash is ignored; the page simply stays at the top. */
+      }
+    }
   }
 
   /* ---------- category page ---------- */
@@ -983,6 +1068,7 @@
   loadData()
     .then(function (data) {
       setFooterLinks(data);
+      buildShopMenu(data);
       if (page === "home") initHome(data);
       else if (page === "category") initCategory(data);
       else if (page === "product") initProduct(data);
