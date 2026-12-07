@@ -1235,8 +1235,6 @@ select, input { font: inherit; color: inherit; }
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
     z-index: 30;
   }
-  .nav-dropdown:hover .dropdown-menu,
-  .nav-dropdown:focus-within .dropdown-menu,
   .nav-dropdown.open .dropdown-menu { display: block; }
   .dropdown-link { padding: 10px 12px; border-bottom: 0; border-radius: var(--radius); }
   .dropdown-link:hover { background: var(--soft); color: var(--ink); }
