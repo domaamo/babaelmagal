@@ -599,7 +599,11 @@
     var params = new URLSearchParams(location.search);
     var c = params.get("c") || "";
     var sortParam = params.get("sort") || "newest";
-    var cat = c ? categoryById(data, c) : null;
+    /* ?f=featured shows only Best sellers, ?f=new only New arrivals. An
+       unknown f is ignored and the page behaves as before. */
+    var f = params.get("f") || "";
+    var filter = f === "featured" || f === "new" ? f : "";
+    var cat = !filter && c ? categoryById(data, c) : null;
 
     var head = document.getElementById("category-head");
     var bar = document.getElementById("filter-bar");
@@ -607,7 +611,7 @@
     var emptyEl = document.getElementById("empty-state");
     var notFoundEl = document.getElementById("category-not-found");
 
-    if (c && !cat) {
+    if (c && !cat && !filter) {
       document.title = "Category not found | BABA ELMAGAL";
       if (head) head.hidden = true;
       if (bar) bar.hidden = true;
@@ -617,19 +621,42 @@
       return;
     }
 
-    var title = cat ? cat.name : "All products";
+    var title = filter === "featured"
+      ? "Best sellers"
+      : filter === "new"
+        ? "New arrivals"
+        : cat
+          ? cat.name
+          : "All products";
     document.title = title + " | BABA ELMAGAL";
-    setActiveNav(cat ? cat.id : sortParam === "newest" ? "newest" : null);
+    setActiveNav(
+      filter === "new"
+        ? "newest"
+        : filter === "featured"
+          ? null
+          : cat
+            ? cat.id
+            : sortParam === "newest"
+              ? "newest"
+              : null
+    );
 
     var crumb = document.getElementById("crumb-current");
     if (crumb) crumb.textContent = title;
     var h1 = document.getElementById("category-title");
     if (h1) h1.textContent = title;
 
-    var base = c ? byCategory(data, c) : activeProducts(data);
+    var base = filter === "featured"
+      ? featuredProducts(data)
+      : filter === "new"
+        ? newProducts(data)
+        : c
+          ? byCategory(data, c)
+          : activeProducts(data);
     /* No colour/size filters: colours and sizes are shown on the product
        page only. The bar below the heading is sort-only. */
     var state = {
+      filter: filter,
       sort: ["newest", "price-asc", "price-desc"].indexOf(sortParam) !== -1
         ? sortParam
         : "newest",
@@ -669,6 +696,8 @@
       /* Mirror the state in the URL without reloading. Rendering never
          depends on the URL; the state above is the source of truth. */
       var url = new URL(location.href);
+      if (state.filter) url.searchParams.set("f", state.filter);
+      else url.searchParams.delete("f");
       if (c) url.searchParams.set("c", c);
       else url.searchParams.delete("c");
       if (state.sort !== "newest") url.searchParams.set("sort", state.sort);
